@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { checkBullet } from "@/lib/core/guard";
-import { orderedResumeSections, orderedSkills, parseProfileLinks } from "@/lib/core/resume-layout";
+import { orderedResumeSections, orderedSkills, parseProfileLinks, safeProfileUrl } from "@/lib/core/resume-layout";
 import type { BulletDraft, Experience, Fact, JobAnalysis } from "@/lib/core/types";
 import { formatRange } from "@/lib/format";
 import { IconAlert, IconDownload } from "@/components/icons";
@@ -107,7 +107,7 @@ export function PdfPreview({
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto bg-slate-100/80 p-3 sm:p-8">
+        <div className="flex-1 overflow-y-auto overscroll-contain bg-slate-100/80 p-3 sm:p-8">
           <article className="relative isolate mx-auto w-full max-w-[46rem] overflow-hidden rounded-lg border border-slate-200/90 bg-white shadow-xs">
             <span aria-hidden="true" className="paper-texture absolute inset-0 rounded-[inherit]" />
             <div className="relative z-10 px-6 py-7 text-slate-900 sm:px-11 sm:py-10">
@@ -118,19 +118,26 @@ export function PdfPreview({
                 {(profile.contact || links.length > 0) && (
                   <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-600 sm:text-[13px]">
                     {profile.contact && <span>{profile.contact}</span>}
-                    {links.map((l, i) => (
-                      <span key={l} className="inline-flex items-center gap-1.5">
-                        {(profile.contact || i > 0) && <span aria-hidden>·</span>}
-                        <a
-                          href={l.startsWith("http") ? l : `https://${l}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="underline decoration-slate-300 underline-offset-2 hover:text-slate-900 hover:decoration-slate-500"
-                        >
-                          {l}
-                        </a>
-                      </span>
-                    ))}
+                    {links.map((l, i) => {
+                      const safeHref = safeProfileUrl(l);
+                      return (
+                        <span key={l} className="inline-flex items-center gap-1.5">
+                          {(profile.contact || i > 0) && <span aria-hidden>·</span>}
+                          {safeHref ? (
+                            <a
+                              href={safeHref}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="underline decoration-slate-300 underline-offset-2 hover:text-slate-900 hover:decoration-slate-500"
+                            >
+                              {l}
+                            </a>
+                          ) : (
+                            <span>{l}</span>
+                          )}
+                        </span>
+                      );
+                    })}
                   </p>
                 )}
               </header>

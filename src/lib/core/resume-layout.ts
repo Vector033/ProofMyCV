@@ -21,6 +21,24 @@ export function parseProfileLinks(links: string): string[] {
     .filter(Boolean);
 }
 
+/**
+ * Returns a safe http(s) URL for a profile link, or null when the input uses
+ * a disallowed scheme (such as javascript:, data:, vbscript:, file:) or is invalid.
+ */
+export function safeProfileUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed || /[\u0000-\u001f\u007f]/.test(trimmed)) return null;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed) && !/^https?:\/\//i.test(trimmed)) return null;
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const url = new URL(candidate);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
 /** Skills from the fact bank, with the ones the job asks for first. */
 export function orderedSkills(facts: Fact[], analysis: JobAnalysis) {
   const seen = new Set<string>();

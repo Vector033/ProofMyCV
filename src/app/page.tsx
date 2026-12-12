@@ -321,9 +321,12 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <span aria-hidden className="text-slate-500">·</span>
             <span>Fact-checked resume tailoring</span>
           </div>
-          <p>
-            ProofMyCV stores only what you enter. Export or delete your data at any&nbsp;time.
-          </p>
+          <div className="flex flex-wrap items-center gap-4">
+            <p>ProofMyCV stores only what you enter. Export or delete your data at any&nbsp;time.</p>
+            <Link href="/privacy" className="text-slate-700 underline decoration-slate-300 underline-offset-4 hover:text-slate-900">
+              Privacy &amp; AI notice
+            </Link>
+          </div>
         </div>
       </footer>
     </div>

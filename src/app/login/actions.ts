@@ -35,12 +35,19 @@ export async function authAction(_prev: AuthState, fd: FormData): Promise<AuthSt
   if (mode === "signup") {
     const problem = passwordProblem(password, email);
     if (problem) return { error: problem };
-    // Accounts are created server-side and marked confirmed. ProofMyCV sends no
-    // email, so the Supabase project (shared with other apps) needs no
-    // confirmation link or redirect URL configured for it.
+    // Accounts are created server-side with email_confirm: true because this
+    // Supabase project is shared with sibling apps (HarnKan/SlipJot) and ProofMyCV
+    // sends no confirmation email. Trade-off: without email verification, pre-hijacking
+    // via unverified sign-up is mitigated by Supabase email uniqueness + Google OAuth
+    // linking rules and the uniform non-enumerating response below.
     const { error } = await createAdminClient().auth.admin.createUser({ email, password, email_confirm: true });
     if (error) {
-      return { error: ALREADY_REGISTERED.test(error.message) ? "That email already has an account. Sign in instead." : error.message };
+      const duplicate = ALREADY_REGISTERED.test(error.message) || error.code === "email_exists";
+      return {
+        error: duplicate
+          ? "Could not create an account with those details. If you already have an account, try signing in."
+          : "Could not create an account just now. Try again in a minute.",
+      };
     }
   }
   const supabase = await createClient();

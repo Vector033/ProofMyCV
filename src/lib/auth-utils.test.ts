@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { describeAgent, safeNext } from "./auth-utils";
+import { describeAgent, resolveOrigin, safeNext } from "./auth-utils";
+import { verifyCronAuth } from "./cron-auth";
 import { passwordProblem, passwordRules } from "./password";
 
 describe("safeNext", () => {
@@ -40,5 +41,79 @@ describe("password rules", () => {
   });
   it("lists all three rules for the live checklist", () => {
     expect(passwordRules("").map((r) => r.ok)).toEqual([false, false, false]);
+  });
+});
+
+describe("resolveOrigin", () => {
+  it("locks to APP_URL in production and ignores spoofed headers", () => {
+    expect(
+      resolveOrigin({
+        appUrl: "https://proofmycv.vercel.app/",
+        vercelProdUrl: "other.vercel.app",
+        nodeEnv: "production",
+        headerOrigin: "https://evil.example",
+        forwardedHost: "evil.example",
+        host: "evil.example",
+      }),
+    ).toBe("https://proofmycv.vercel.app");
+  });
+
+  it("falls back to VERCEL_PROJECT_PRODUCTION_URL when APP_URL is unset", () => {
+    expect(
+      resolveOrigin({
+        vercelProdUrl: "proofmycv.vercel.app",
+        nodeEnv: "production",
+        forwardedHost: "evil.example",
+        host: "evil.example",
+      }),
+    ).toBe("https://proofmycv.vercel.app");
+  });
+
+  it("fails closed in production when no canonical env URL is configured", () => {
+    expect(() =>
+      resolveOrigin({
+        appUrl: "http://proofmycv.vercel.app",
+        nodeEnv: "production",
+        headerOrigin: "https://evil.example",
+        host: "evil.example",
+      }),
+    ).toThrow(/APP_URL/);
+  });
+
+  it("allows localhost fallback only in non-production and rejects external spoofed hosts", () => {
+    expect(
+      resolveOrigin({
+        nodeEnv: "development",
+        host: "localhost:3000",
+      }),
+    ).toBe("http://localhost:3000");
+
+    expect(
+      resolveOrigin({
+        nodeEnv: "development",
+        headerOrigin: "https://evil.example",
+        forwardedHost: "evil.example",
+        host: "evil.example",
+      }),
+    ).toBe("http://localhost:3000");
+  });
+});
+
+describe("verifyCronAuth", () => {
+  it("returns 503 when CRON_SECRET is missing or empty", () => {
+    expect(verifyCronAuth("Bearer abc", undefined)).toEqual({ ok: false, status: 503 });
+    expect(verifyCronAuth("Bearer abc", "")).toEqual({ ok: false, status: 503 });
+  });
+
+  it("returns 401 for missing, malformed, or mismatched tokens", () => {
+    expect(verifyCronAuth(null, "secret-123")).toEqual({ ok: false, status: 401 });
+    expect(verifyCronAuth("Basic secret-123", "secret-123")).toEqual({ ok: false, status: 401 });
+    expect(verifyCronAuth("Bearer ", "secret-123")).toEqual({ ok: false, status: 401 });
+    expect(verifyCronAuth("Bearer wrong", "secret-123")).toEqual({ ok: false, status: 401 });
+    expect(verifyCronAuth("Bearer secret-124", "secret-123")).toEqual({ ok: false, status: 401 });
+  });
+
+  it("accepts a matching Bearer token", () => {
+    expect(verifyCronAuth("Bearer secret-123", "secret-123")).toEqual({ ok: true });
   });
 });
