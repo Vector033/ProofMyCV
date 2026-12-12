@@ -7,5 +7,9 @@ supabase/.temp
 eval/results
 
 client_secret*.json
+AGENTS.md
+CLAUDE.md
+CLAUDE_DESIGN_GUIDE.md
+HANDOFF.md
 UX_AUDIT_AND_REDESIGN_PLAN.md
 brag-output

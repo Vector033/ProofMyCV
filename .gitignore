@@ -50,3 +50,11 @@ next-env.d.ts
 
 # Google OAuth client downloads, never commit or upload
 client_secret*.json
+
+# local AI agent notes, handoffs, and private audit artifacts
+AGENTS.md
+CLAUDE.md
+CLAUDE_DESIGN_GUIDE.md
+HANDOFF.md
+UX_AUDIT_AND_REDESIGN_PLAN.md
+brag-output/
