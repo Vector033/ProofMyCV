@@ -1,4 +1,4 @@
-# FactFit handoff (updated 2026-11-13)
+# FactFit handoff (updated 2026-12-13)
 
 Read this first, then `CLAUDE.md` (status line + rules) and `README.md`. Answer the user in **Thai**; keep code,
 commits and UI copy in English.
@@ -48,6 +48,7 @@ commits and UI copy in English.
 | 1c4c75b | Password status for Google users; landing trims (ATS figure, steps pill); design guide trimmed |
 | 69f45c1 | Import facts from a .docx/.pdf resume with a review screen |
 | cce93f8 … ec2315d | Guard rounds 1–2 (derived %, acronyms, units, counted-noun warning) + blind holdout2/holdout3 |
+| feat/hardening-keepalive | Anti-pause cron keep-alive (`/api/cron/keepalive`, `/api/health`), security headers/CSP, canonical `APP_URL` origin lock, non-enumerating sign-up error, XML prompt delimiters, `safeProfileUrl`, `/privacy` disclosure, mobile UX touch/font-size rules |
 
 ### What the 2026-11-13 polish changed
 
@@ -79,6 +80,8 @@ commits and UI copy in English.
 - **Settings** `src/app/app/settings/`: Account, `security/`, `data/`; actions in `actions.ts`; UI pieces `ui.tsx`,
   `forms.tsx`. The demo account's settings are locked.
 - **Account data** `src/lib/account.ts`; `listSessions()` reads `auth.sessions` with raw SQL and falls back to null.
+- **Health & Cron** `src/app/api/health/route.ts` (`GET /api/health` -> `SELECT 1`), `src/app/api/cron/keepalive/route.ts` (Vercel Cron `0 3 * * *` in `vercel.json`; requires `CRON_SECRET` bearer auth via `src/lib/cron-auth.ts`, pings DB + Auth, purges `factfit.rate_limits` > 48h, resets demo account via `seedDemoForUser`). Both are excluded from `src/proxy.ts` matcher.
+- **Security & Privacy** `next.config.ts` sets `productionBrowserSourceMaps: false` + security headers/CSP; `src/lib/site.ts` locks `requestOrigin()` to `APP_URL` / `VERCEL_PROJECT_PRODUCTION_URL`; `src/app/privacy/page.tsx` documents stored data, Gemini + `guard.ts`, and subprocessors. New prod env vars: `CRON_SECRET`, `APP_URL=https://proofmycv.vercel.app`.
 - **LLM** `src/lib/llm/provider.ts`: Gemini, or `LLM_PROVIDER=freellmapi` (local only).
 - **Resume import** (Fact bank page, `src/app/app/facts/import-resume.tsx`): `importResumeAction` reads the upload in
   memory (`src/lib/import/extract.ts`: magic-byte check, 2 MB cap, `fflate` for .docx with a zip-bomb cap, `unpdf`

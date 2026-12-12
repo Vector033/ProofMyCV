@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { GoogleMark, IconAlert, IconCheck } from "@/components/icons";
 import { PasswordInput, PasswordRules } from "@/components/password-input";
@@ -56,6 +57,7 @@ export function LoginForm({ google, oauthError }: { google: boolean; oauthError?
             type="email"
             required
             autoComplete="email"
+            autoCapitalize="none"
             spellCheck={false}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -95,6 +97,13 @@ export function LoginForm({ google, oauthError }: { google: boolean; oauthError?
           {pending ? (mode === "signin" ? "Signing in…" : "Creating your account…") : MODES[mode]}
         </button>
       </form>
+      <p className="text-center text-xs text-slate-500">
+        Read our{" "}
+        <Link href="/privacy" className="text-slate-700 underline decoration-slate-300 underline-offset-2 hover:text-slate-900">
+          Privacy &amp; AI notice
+        </Link>{" "}
+        for data storage and subprocessors.
+      </p>
     </div>
   );
 }

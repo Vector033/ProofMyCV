@@ -1,6 +1,6 @@
 import "server-only";
 import { and, asc, desc, eq } from "drizzle-orm";
-import { db } from "@/db";
+import { db, sql } from "@/db";
 import { applications, experiences, facts, profiles, type SavedBullet } from "@/db/schema";
 import { requireUser } from "./auth";
 import { extractJobRuleBased } from "./core/jd";
@@ -186,36 +186,52 @@ export async function exportAll() {
 }
 
 
-/** Deletes every ProofMyCV row of the signed-in user (facts go with their experiences). */
-export async function deleteAllMyData() {
-  const { id } = await requireUser();
-  await db.transaction(async (tx) => {
-    await tx.delete(applications).where(eq(applications.userId, id));
-    await tx.delete(experiences).where(eq(experiences.userId, id));
-    await tx.delete(profiles).where(eq(profiles.userId, id));
-  });
+type DbTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+async function clearUserData(tx: DbTx, userId: string) {
+  await tx.delete(applications).where(eq(applications.userId, userId));
+  await tx.delete(experiences).where(eq(experiences.userId, userId));
+  await tx.delete(profiles).where(eq(profiles.userId, userId));
 }
 
-/** Replaces the signed-in (demo) user's data with the fictional demo fact bank and a sample job. */
-export async function resetDemoData() {
-  const { id } = await requireUser();
-  await deleteAllMyData();
+/** Looks up a user ID by email in auth.users (used by cron keep-alive to reset the demo account). */
+export async function findDemoUserId(email: string): Promise<string | null> {
+  const [row] = await sql<{ id: string }[]>`
+    select id from auth.users where lower(email) = lower(${email}) limit 1`;
+  return row?.id ?? null;
+}
+
+/** Replaces a user's data with the fictional demo fact bank and sample job in one transaction. */
+export async function seedDemoForUser(userId: string) {
   await db.transaction(async (tx) => {
-    await tx.insert(profiles).values({ userId: id, ...DEMO_PROFILE });
+    await clearUserData(tx, userId);
+    await tx.insert(profiles).values({ userId, ...DEMO_PROFILE });
     for (const [i, e] of DEMO_BANK.entries()) {
       const [row] = await tx
         .insert(experiences)
-        .values({ userId: id, kind: e.kind, title: e.title, org: e.org, location: e.location ?? null, startDate: e.start, endDate: e.end, sort: i })
+        .values({ userId, kind: e.kind, title: e.title, org: e.org, location: e.location ?? null, startDate: e.start, endDate: e.end, sort: i })
         .returning({ id: experiences.id });
       for (const f of e.facts) {
-        await tx.insert(facts).values({ userId: id, experienceId: row.id, did: f.did, result: f.result ?? null, tech: f.tech });
+        await tx.insert(facts).values({ userId, experienceId: row.id, did: f.did, result: f.result ?? null, tech: f.tech });
       }
     }
     await tx.insert(applications).values({
-      userId: id,
+      userId,
       ...DEMO_JOB,
       analysis: extractJobRuleBased(DEMO_JOB.jdText),
       analyzedBy: "rules",
     });
   });
+}
+
+/** Deletes every ProofMyCV row of the signed-in user (facts go with their experiences). */
+export async function deleteAllMyData() {
+  const { id } = await requireUser();
+  await db.transaction((tx) => clearUserData(tx, id));
+}
+
+/** Replaces the signed-in (demo) user's data with the fictional demo fact bank and a sample job. */
+export async function resetDemoData() {
+  const { id } = await requireUser();
+  await seedDemoForUser(id);
 }

@@ -1,6 +1,6 @@
 import { Document, Link, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { BulletDraft, Experience, Fact, JobAnalysis } from "../core/types";
-import { orderedResumeSections, orderedSkills, parseProfileLinks } from "../core/resume-layout";
+import { orderedResumeSections, orderedSkills, parseProfileLinks, safeProfileUrl } from "../core/resume-layout";
 import { formatRange } from "../format";
 
 export { orderedSkills };
@@ -59,14 +59,21 @@ export function ResumeDocument({ data, educationFirst = false }: { data: ResumeD
         {profile.headline ? <Text style={s.sub}>{profile.headline}</Text> : null}
         <Text style={s.sub}>
           {profile.contact}
-          {links.map((l, i) => (
-            <Text key={l}>
-              {profile.contact || i > 0 ? "  ·  " : ""}
-              <Link src={l.startsWith("http") ? l : `https://${l}`} style={s.link}>
-                {l}
-              </Link>
-            </Text>
-          ))}
+          {links.map((l, i) => {
+            const safeSrc = safeProfileUrl(l);
+            return (
+              <Text key={l}>
+                {profile.contact || i > 0 ? "  ·  " : ""}
+                {safeSrc ? (
+                  <Link src={safeSrc} style={s.link}>
+                    {l}
+                  </Link>
+                ) : (
+                  l
+                )}
+              </Text>
+            );
+          })}
         </Text>
 
         {sections.map(({ kind, title }) => {

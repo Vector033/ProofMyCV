@@ -1,17 +1,22 @@
 import "server-only";
 import { headers } from "next/headers";
+import { resolveOrigin } from "./auth-utils";
 
 /** Google sign-in is shown only where the provider is configured (see README "Google sign-in"). */
 export function googleEnabled() {
   return process.env.GOOGLE_AUTH_ENABLED === "true";
 }
 
-/** The site's own origin, from the request, for OAuth redirect URLs. */
+/** Canonical site origin for OAuth redirect URLs (locked to env config in production). */
 export async function requestOrigin() {
   const h = await headers();
-  const origin = h.get("origin");
-  if (origin) return origin;
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  const proto = h.get("x-forwarded-proto") ?? "https";
-  return `${proto}://${host}`;
+  return resolveOrigin({
+    appUrl: process.env.APP_URL,
+    vercelProdUrl: process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    nodeEnv: process.env.NODE_ENV,
+    headerOrigin: h.get("origin"),
+    forwardedHost: h.get("x-forwarded-host"),
+    forwardedProto: h.get("x-forwarded-proto"),
+    host: h.get("host"),
+  });
 }

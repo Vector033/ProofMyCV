@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bulletsEqual } from "./bullets";
-import { orderedResumeSections, parseProfileLinks } from "./resume-layout";
+import { orderedResumeSections, parseProfileLinks, safeProfileUrl } from "./resume-layout";
 
 describe("bulletsEqual", () => {
   const base = [{ experienceId: "e1", text: "Built REST API in FastAPI", factIds: ["f1"] }];
@@ -38,5 +38,25 @@ describe("resume layout helpers", () => {
       "alex.dev",
       "linkedin.com/in/alex",
     ]);
+  });
+
+  it("sanitizes profile links and rejects dangerous URI schemes", () => {
+    expect(safeProfileUrl("https://github.com/alex")).toBe("https://github.com/alex");
+    expect(safeProfileUrl("HTTP://alex.dev/cv")).toBe("http://alex.dev/cv");
+    expect(safeProfileUrl("github.com/alexdemo")).toBe("https://github.com/alexdemo");
+
+    for (const bad of [
+      "",
+      "javascript:alert(1)",
+      "JAVASCRIPT:alert(1)",
+      "data:text/html,<script>alert(1)</script>",
+      "vbscript:msgbox(1)",
+      "file:///etc/passwd",
+      "mailto:alex@example.com",
+      "http:javascript:alert(1)",
+      "java\tscript:alert(1)",
+    ]) {
+      expect(safeProfileUrl(bad), bad).toBeNull();
+    }
   });
 });
