@@ -23,6 +23,9 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), browsing-topics=()" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
   { key: "Content-Security-Policy", value: csp },
+  ...(process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production"
+    ? [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]
+    : []),
 ];
 
 const pdfCsp = csp.replace("object-src 'none'", "object-src 'self'");

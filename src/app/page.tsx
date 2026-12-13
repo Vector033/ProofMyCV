@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { demoEmail } from "@/lib/supabase/admin";
+import { DeletedNotice } from "@/components/deleted-notice";
 import { HeroShader } from "@/components/hero-shader";
 import { ProofDemo } from "@/components/proof-demo";
 import { Steps } from "@/components/steps";
@@ -38,8 +40,7 @@ const comparisonRows = [
   },
 ];
 
-export default async function Home({ searchParams }: PageProps<"/">) {
-  const { deleted } = await searchParams;
+export default function Home() {
   const demo = Boolean(demoEmail());
 
   return (
@@ -94,14 +95,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </div>
       </header>
 
-      {deleted && (
-        <div
-          role="status"
-          className="border-b border-slate-200 bg-emerald-50 px-4 py-2.5 text-center text-xs font-medium text-emerald-900 sm:px-6"
-        >
-          Your ProofMyCV account and data have been permanently deleted.
-        </div>
-      )}
+      <Suspense fallback={null}>
+        <DeletedNotice />
+      </Suspense>
 
       <main className="flex-1">
         {/* ================= HERO SECTION (64–96px rhythm, 8pt double-rule) ================= */}
