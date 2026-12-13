@@ -75,11 +75,20 @@ export async function shoot(page, base = "http://localhost:3000", dir = "docs/sc
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${dir}application-status.png` });
 
-  // Bullet studio with one honest bullet and one the guard blocks (not saved).
+  // Bullet studio with honest bullets first, then preview modal, then one blocked bullet (not saved).
   const add = page.getByRole("button", { name: "Add", exact: true });
   await add.nth(0).click();
   await add.nth(0).click();
   await add.nth(1).click();
+
+  await page.getByRole("button", { name: "Preview" }).first().click();
+  const previewDialog = page.getByRole("dialog", { name: "Resume preview" });
+  await previewDialog.waitFor({ state: "visible" });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${dir}resume-preview.png` });
+  await previewDialog.getByRole("button", { name: "Close" }).click();
+  await previewDialog.waitFor({ state: "hidden" });
+
   await page
     .getByRole("textbox", { name: /Bullet 2 for/ })
     .fill("Cut the daily report job by 90% by adding a PostgreSQL index and Redis caching.");
@@ -96,11 +105,24 @@ export async function shoot(page, base = "http://localhost:3000", dir = "docs/sc
   await page.screenshot({ path: `${dir}application-mobile.png` });
 }
 
+async function loadPlaywright() {
+  try {
+    return await import("playwright");
+  } catch {
+    const { createRequire } = await import("node:module");
+    const req = createRequire(import.meta.url);
+    return req("C:\\Users\\User\\Desktop\\HarnKan\\node_modules\\playwright");
+  }
+}
+
 if (import.meta.url === `file://${process.argv[1]?.replace(/\\/g, "/")}` || process.argv[1]?.endsWith("screenshots.mjs")) {
-  const { chromium } = await import("playwright");
-  const browser = await chromium.launch();
+  const base = process.argv[2] ?? "http://localhost:3000";
+  const { chromium } = await loadPlaywright();
+  const browser = await chromium.launch({
+    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+  });
   const page = await browser.newPage();
   page.on("dialog", (d) => d.accept()); // beforeunload prompt when leaving unsaved edits
-  await shoot(page);
+  await shoot(page, base);
   await browser.close();
 }
